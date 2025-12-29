@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chess Stockfish API - Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="url"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 28px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .button:active {
+            transform: translateY(0);
+        }
+
+        .button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .result {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 12px;
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+        }
+
+        .result h3 {
+            color: #333;
+            margin-bottom: 12px;
+            font-size: 18px;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .result-label {
+            color: #666;
+            font-weight: 600;
+        }
+
+        .result-value {
+            color: #333;
+            font-family: 'Courier New', monospace;
+        }
+
+        .error {
+            background: #fee;
+            border-left-color: #f44336;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .examples {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f0f4ff;
+            border-radius: 8px;
+        }
+
+        .examples h4 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .example-btn {
+            background: white;
+            border: 2px solid #667eea;
+            color: #667eea;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 12px;
+            cursor: pointer;
+            margin: 5px;
+            transition: all 0.2s;
+        }
+
+        .example-btn:hover {
+            background: #667eea;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>♟️ Chess Stockfish API</h1>
+        <p class="subtitle">Get the best move for any chess position</p>
+
+        <div class="input-group">
+            <label for="apiUrl">API URL</label>
+            <input type="url" id="apiUrl" value="http://localhost:8787" placeholder="https://your-worker.workers.dev">
+        </div>
+
+        <div class="input-group">
+            <label for="fen">FEN Position</label>
+            <input type="text" id="fen" value="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1" placeholder="Enter FEN notation">
+        </div>
+
+        <div class="input-group">
+            <label for="level">Difficulty Level (1-20)</label>
+            <input type="number" id="level" value="5" min="1" max="20">
+        </div>
+
+        <button class="button" onclick="getBestMove()">Get Best Move</button>
+
+        <div class="examples">
+            <h4>Quick Examples:</h4>
+            <button class="example-btn" onclick="loadExample('start')">Starting Position</button>
+            <button class="example-btn" onclick="loadExample('e4')">After 1.e4</button>
+            <button class="example-btn" onclick="loadExample('mate')">Mate in 1</button>
+        </div>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const examples = {
+            start: {
+                fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+                level: 5
+            },
+            e4: {
+                fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1',
+                level: 5
+            },
+            mate: {
+                fen: 'r1bqkb1r/pppp1Qpp/2n2n2/4p3/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 4',
+                level: 3
+            }
+        };
+
+        function loadExample(type) {
+            const example = examples[type];
+            document.getElementById('fen').value = example.fen;
+            document.getElementById('level').value = example.level;
+        }
+
+        async function getBestMove() {
+            const apiUrl = document.getElementById('apiUrl').value;
+            const fen = document.getElementById('fen').value;
+            const level = parseInt(document.getElementById('level').value);
+            const resultDiv = document.getElementById('result');
+
+            // Show loading
+            resultDiv.innerHTML = '<div class="result loading">⏳ Calculating best move...</div>';
+
+            try {
+                const startTime = Date.now();
+                
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ fen, level })
+                });
+
+                const elapsed = Date.now() - startTime;
+                const data = await response.json();
+
+                if (response.ok) {
+                    resultDiv.innerHTML = `
+                        <div class="result">
+                            <h3>✅ Success</h3>
+                            <div class="result-item">
+                                <span class="result-label">Best Move:</span>
+                                <span class="result-value">${data.move}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Depth:</span>
+                                <span class="result-value">${data.depth}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Level:</span>
+                                <span class="result-value">${data.level}</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Time:</span>
+                                <span class="result-value">${elapsed}ms</span>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `
+                        <div class="result error">
+                            <h3>❌ Error</h3>
+                            <div class="result-item">
+                                <span class="result-label">Message:</span>
+                                <span class="result-value">${data.error || data.message}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="result error">
+                        <h3>❌ Request Failed</h3>
+                        <div class="result-item">
+                            <span class="result-label">Error:</span>
+                            <span class="result-value">${error.message}</span>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // Allow Enter key to submit
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                getBestMove();
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+{
+  "name": "chess-stockfish-api",
+  "version": "1.0.0",
+  "description": "Simple HTTP API for Stockfish chess engine on Cloudflare Workers",
+  "main": "src/index.js",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node test/test-local.js",
+    "download-stockfish": "node scripts/download-stockfish.js"
+  },
+  "keywords": [
+    "chess",
+    "stockfish",
+    "cloudflare",
+    "workers",
+    "api"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "wrangler": "^3.0.0"
+  },
+  "dependencies": {
+    "stockfish": "^17.1.0"
+  }
+}
